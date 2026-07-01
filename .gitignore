@@ -1,0 +1,19 @@
+# Rust
+/target
+
+# Environment
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# CDK / TypeScript
+infra/**/*.js
+!infra/jest.config.js
+infra/**/*.d.ts
+infra/node_modules
+infra/.cdk.staging
+infra/cdk.out
