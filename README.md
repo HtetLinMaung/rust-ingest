@@ -28,52 +28,18 @@ If a message keeps failing after several retries, it moves to a dead-letter queu
 
 ## Architecture
 
-```
-Merchant server
-      |
-      |  POST /events
-      v
-+-------------+
-| HTTP API    |  public HTTPS endpoint (API Gateway v2)
-+------+------+
-       |
-       v
-+-------------+
-|  Receiver   |  Lambda 1 (Rust, 128 MB, ARM64)
-|   Lambda    |  validates the payload
-|             |  puts it on the queue
-|             |  returns 202
-+------+------+
-       |
-       v
-+-------------+
-|  SQS Queue  |  holds messages safely
-|             |  survives traffic spikes
-|             |  retries failed messages automatically
-|             |  moves poison messages to a dead-letter queue
-+------+------+
-       |  batch of up to 10 messages
-       v
-+-------------+
-|  Processor  |  Lambda 2 (Rust, 128 MB, ARM64)
-|   Lambda    |  reads each message
-|             |  adds an event ID and timestamp
-|             |  saves to DynamoDB
-|             |  expires old records automatically (TTL)
-|             |  only retries the ones that failed
-+------+------+
-       |
-       v
-+-------------+
-|  DynamoDB   |  permanent storage, pay-per-request
-+-------------+
-```
+![Architecture](Architecture.png)
 
-## Why Rust
+## Tech Stack
 
-Rust runs comfortably at 128 MB. The binary itself initialises fast.
-
-At high volume, the memory difference means a lower AWS bill. Rust also has no garbage collector, so there are no random pauses during request handling.
+| Technology | Why |
+| --- | --- |
+| **Rust** | Low memory usage and fast startup make it a good fit for Lambda. |
+| **AWS Lambda** | No servers to manage. Scales automatically with traffic and costs nothing when idle. |
+| **Amazon SQS** | Decouples receiving from processing. Messages are held safely even during traffic spikes and retried automatically on failure. |
+| **Amazon DynamoDB** | Serverless NoSQL with pay-per-request billing. Built-in TTL support for expiring old records. |
+| **API Gateway v2** | Lightweight HTTP endpoint in front of the receiver Lambda. Cheaper and faster than the REST API variant. |
+| **AWS CDK** | Infrastructure defined in TypeScript. Easier to review and test than raw CloudFormation. |
 
 ## Project Structure
 
